@@ -1,0 +1,115 @@
+--- a/src/builtin.c
++++ b/src/builtin.c
+@@ -38,6 +38,7 @@
+ #include "jv_dtoa_tsd.h"
+ #include "jv_private.h"
+ #include "util.h"
++#include "sco-jq-time.h" /* SCO OpenServer: 64-bit dates */
+ 
+ 
+ #define BINOP(name) \
+@@ -1659,6 +1660,13 @@
+    */
+   set_tm_wday(&tm);
+   set_tm_yday(&tm);
++#elif defined(SCO_JQ_TIME_H)
++  if (tm.tm_mday != 0 || tm.tm_year != 0) { /* set_tm_wday() is wrong for January and February 2100 */
++    struct tm day = tm;
++    timegm(&day);
++    if (tm.tm_wday == 8) tm.tm_wday = day.tm_wday;
++    if (tm.tm_yday == 367) tm.tm_yday = day.tm_yday;
++  }
+ #elif defined(WIN32) || !defined(HAVE_STRPTIME)
+   set_tm_wday(&tm);
+ #else
+@@ -1835,20 +1843,20 @@
+   int fmt_not_empty = *fmt != '\0';
+   size_t max_size = strlen(fmt) + 100;
+   char *buf = jv_mem_alloc(max_size);
+-#if defined(__APPLE__) || defined(__sun)
++#if defined(__APPLE__) || defined(__sun) || defined(SCO_JQ_TIME_H)
+   /* Apple Libc (as of version 1669.40.2) contains a bug which causes it to
+    * ignore the `tm.tm_gmtoff` in favor of the global timezone. To print the
+    * proper timezone offset we temporarily switch the TZ to UTC. */
+   char *tz = (tz = getenv("TZ")) != NULL ? strdup(tz) : NULL;
+-  setenv("TZ", "UTC", 1);
++  setenv("TZ", "UTC0", 1);
+ #endif
+-#if defined(__sun)
++#if defined(__sun) || defined(SCO_JQ_TIME_H)
+   /* Solaris moreover needs call to tzset to take the changed environment into
+    * account ... */
+   tzset();
+ #endif
+   size_t n = strftime(buf, max_size, fmt, &tm);
+-#if defined(__APPLE__) || defined(__sun)
++#if defined(__APPLE__) || defined(__sun) || defined(SCO_JQ_TIME_H)
+   if (tz) {
+     setenv("TZ", tz, 1);
+     free(tz);
+@@ -1856,7 +1864,7 @@
+     unsetenv("TZ");
+   }
+ #endif
+-#if defined(__sun)
++#if defined(__sun) || defined(SCO_JQ_TIME_H)
+   tzset();
+ #endif
+   jv_free(b);
+--- a/src/main.c
++++ b/src/main.c
+@@ -298,6 +298,8 @@
+   int badwrite;
+   int options = 0;
+ 
++  sco_double_precision(); /* SCO OpenServer: see sco-jq.h */
++
+ #ifdef HAVE_SETLOCALE
+   (void) setlocale(LC_ALL, "");
+ #endif
+@@ -558,6 +560,8 @@
+       if (no_color != NULL && no_color[0] != '\0')
+         dumpopts &= ~JV_PRINT_COLOR;
+     }
++    if (sco_console_keeps_colour(STDOUT_FILENO))
++      dumpopts &= ~JV_PRINT_COLOR; /* SCO OpenServer: see sco-jq.h; -C still colours */
+   }
+ #endif
+   if (options & SORTED_OUTPUT) dumpopts |= JV_PRINT_SORTED;
+--- a/src/util.c
++++ b/src/util.c
+@@ -456,6 +456,7 @@
+ #include <string.h>
+ #include <time.h>
+ #include <stdint.h>
++#include "sco-jq-time.h" /* SCO OpenServer: 64-bit dates */
+ 
+ static const unsigned char *conv_num(const unsigned char *, int *, unsigned int, unsigned int);
+ static const unsigned char *find_string(const unsigned char *, int *, const char * const *, const char * const *, int);
+@@ -498,7 +499,7 @@
+ #define HOURSPERDAY     24
+ 
+ #define HERE_D_T_FMT    "%a %b %e %H:%M:%S %Y"
+-#define HERE_D_FMT      "%y/%m/%d"
++#define HERE_D_FMT      "%m/%d/%y"
+ #define HERE_T_FMT_AMPM "%I:%M:%S %p"
+ #define HERE_T_FMT      "%H:%M:%S"
+ 
+@@ -1191,14 +1192,9 @@
+         }
+ 
+         if (!HAVE_WDAY(state)) {
+-            /* calculate day of week */
+-            i = 0;
+-            week_offset = first_wday_of(tm->tm_year);
+-            while (i++ <= tm->tm_yday) {
+-                if (week_offset++ >= 6)
+-                    week_offset = 0;
+-            }
+-            tm->tm_wday = week_offset;
++            struct tm day = *tm; /* the calculation here was a day out in January and February */
++            timegm(&day);
++            tm->tm_wday = day.tm_wday;
+             state |= S_WDAY;
+         }
+     }

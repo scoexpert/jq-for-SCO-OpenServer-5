@@ -1,0 +1,21 @@
+How jq 1.8.2 was built for SCO OpenServer 5
+===========================================
+
+Source: https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz
+SHA-256 71b8d6e8f5fe81f6c6d0d110e3892251f6ce76ed095abd315e26e6e1193af3af
+It was compiled on Linux with GCC 13 for OpenServer 5, with the Oniguruma it
+carries.
+
+Apply jq-1.8.2-sco.patch, put the three headers in a directory of their own
+(/path/to/headers below), then:
+
+    ./configure --with-oniguruma=builtin --disable-docs --disable-shared
+                --enable-static CFLAGS="-O2 -isystem /path/to/headers"
+    make CFLAGS="-O2 -isystem /path/to/headers -include sco-jq.h"
+
+sco-jq.h is for make only: configure's own checks fail with it.
+
+  sco-jq.h        shows jq the declarations SCO's headers hide; exact numbers;
+                  four mathematical functions; the console of 5.0.5
+  sco-jq-time.h   dates after 2038, time zone offsets, ISO weeks
+  pthread.h       jq expects threads; OpenServer has none

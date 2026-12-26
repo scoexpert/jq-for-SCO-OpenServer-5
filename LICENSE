@@ -2,12 +2,10 @@ MIT License
 
 Copyright (c) 2026 Paul
 
-This license covers the build script (build.sh) and the SCO compatibility
-shims (sco/sco_compat.c, sco/sco_compat.h) in this repository. jq itself,
-and the prebuilt jq binary built from jq 1.7.1, are licensed separately
-under the MIT-style jq license — see
-https://github.com/jqlang/jq/blob/master/COPYING. The bundled oniguruma
-regex engine is licensed under the BSD 2-Clause license.
+This license covers the changes for SCO OpenServer in the sco directory.
+jq itself, and the jq program built from it, are licensed separately: see
+https://github.com/jqlang/jq/blob/master/COPYING. The Oniguruma regular
+expression library in it is under the BSD 2-Clause license.
 
 ----
 
