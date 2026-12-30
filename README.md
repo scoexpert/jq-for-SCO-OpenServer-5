@@ -2,13 +2,13 @@
 
 Most web services answer in JSON. jq reads it, picks out what you want and hands it to your shell script as plain text, so an OpenServer machine can work with a modern web service without any new software being written.
 
-This is jq 1.8.2, packaged by SCO Expert and tested on OpenServer 5.0.5, 5.0.6 and 5.0.7. It needs nothing else installed.
+This is jq 1.8.2 (package 1.8.2a), packaged by SCO Expert and tested on OpenServer 5.0.5, 5.0.6 and 5.0.7. It needs nothing else installed.
 
 **[Download jq 1.8.2](https://github.com/scoexpert/jq-for-SCO-OpenServer-5/releases/latest)** · [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
 
 ## Install
 
-If you have our jq 1.7.1, move it aside first, or the package will refuse to install:
+Our 1.8.2 package is updated by the commands below. If you have our jq 1.7.1, move it aside first, or the package will refuse to install:
 
 ```sh
 mv /usr/local/bin/jq /usr/local/bin/jq-1.7.1
@@ -17,14 +17,14 @@ mv /usr/local/bin/jq /usr/local/bin/jq-1.7.1
 As root, in an empty directory on the SCO machine, download the package with [our curl](https://github.com/scoexpert/curl-for-SCO-OpenServer-5):
 
 ```sh
-/usr/local/bin/curl -LO https://github.com/scoexpert/jq-for-SCO-OpenServer-5/releases/download/v1.8.2/jq-1.8.2-vols.tar.gz
+/usr/local/bin/curl -LO https://github.com/scoexpert/jq-for-SCO-OpenServer-5/releases/download/v1.8.2a/jq-1.8.2a-vols.tar.gz
 ```
 
 Or download it on another machine and copy it over. Then, in the same directory:
 
 ```sh
-gunzip -c jq-1.8.2-vols.tar.gz | tar xf -
-/etc/custom -i -z `pwd`/jq-1.8.2-vols -p Scoexpert:JQ
+gunzip -c jq-1.8.2a-vols.tar.gz | tar xf -
+/etc/custom -i -z `pwd`/jq-1.8.2a-vols -p Scoexpert:JQ
 /etc/custom -v strict -p Scoexpert:JQ
 /usr/local/bin/jq --version
 ```
@@ -88,7 +88,17 @@ jq -n --arg part "BOLT 3/8\"" --argjson qty 25 '{part: $part, qty: $qty}' > orde
 curl -s -H 'Content-Type: application/json' -d @order.json https://example.com/orders
 ```
 
-The manual is plain text: `more /opt/K/Scoexpert/JQ/1.8.2/share/doc/jq/jq.txt`
+The manual is plain text: `more /opt/K/Scoexpert/JQ/1.8.2a/share/doc/jq/jq.txt`
+
+## What 1.8.2a corrects
+
+Some mathematical functions were wrong in our first 1.8.2 package. Ordinary arithmetic was always right.
+
+- `sin`, `cos` and `tan` gave the wrong sign for about a quarter of the angles above 100 radians
+- `lgamma` and `gamma` were inaccurate, and stopped jq for some numbers
+- `tgamma`, the Bessel functions, `fma`, `nextafter` and `nexttoward` could be wrong
+
+The faults are in OpenServer's own maths library, so this package brings its own versions of these.
 
 ## What's new since 1.7.1
 
@@ -120,8 +130,8 @@ jq's own tests, 879 of them and its shell tests, pass on all three versions. Two
 
 ## Source
 
-The source is jq's own [jq-1.8.2.tar.gz](https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz) with small changes for OpenServer, mostly to do with dates. The changes, and how it was built, are in [sco](sco).
+The source is jq's own [jq-1.8.2.tar.gz](https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz) with small changes for OpenServer, mostly to do with dates and maths. The changes, and how it was built, are in [sco](sco).
 
 ## Licence
 
-jq is under the [MIT licence](https://github.com/jqlang/jq/blob/master/COPYING). It includes Oniguruma and decNumber, which have similar terms. They are all in the package, in `COPYING`.
+jq is under the [MIT licence](https://github.com/jqlang/jq/blob/master/COPYING). It includes Oniguruma and decNumber, which have similar terms. They are all in the package, in `COPYING`. The corrected maths functions come from musl, under the MIT licence too: `MUSL.txt`.

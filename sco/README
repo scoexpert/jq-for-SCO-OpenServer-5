@@ -11,7 +11,8 @@ Apply jq-1.8.2-sco.patch, put the three headers in a directory of their own
 
     ./configure --with-oniguruma=builtin --disable-docs --disable-shared
                 --enable-static CFLAGS="-O2 -isystem /path/to/headers"
-    make CFLAGS="-O2 -isystem /path/to/headers -include sco-jq.h"
+    make LIBS=/path/to/sco-math.o \
+         CFLAGS="-O2 -isystem /path/to/headers -include sco-jq.h"
 
 sco-jq.h is for make only: configure's own checks fail with it.
 
@@ -19,3 +20,12 @@ sco-jq.h is for make only: configure's own checks fail with it.
                   four mathematical functions; the console of 5.0.5
   sco-jq-time.h   dates after 2038, time zone offsets, ISO weeks
   pthread.h       jq expects threads; OpenServer has none
+
+SCO's own maths library has faults, so maths/ has musl 1.2.5's versions of
+those functions. Compile the five files with -O2 -fno-builtin -DNAMES_ALL
+and join them into one object:
+
+    ld -m elf_i386 -r -o sco-math.o sco_names.o sco_libm.o sco_libm2.o \
+       sco_pow.o sco_math.o
+
+jq takes it through LIBS, above.
